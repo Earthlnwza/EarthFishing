@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>หมูจุ่มเตาดิน - สั่งอาหารผ่านมือถือ</title>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="customer.css">
+</head>
+<body>
+
+  <!-- Header ลูกค้า -->
+  <header class="cust-header">
+    <div class="shop-info">
+      <h1>🍲 หมูจุ่มเตาดิน</h1>
+      <p>สดใหม่ทุกถาด น้ำจิ้มรสเด็ด</p>
+    </div>
+    <div class="table-badge-box">
+      <label for="cust-table-select">โต๊ะของคุณ</label>
+      <select id="cust-table-select"></select>
+    </div>
+  </header>
+
+  <!-- ปุ่มบริการด่วนของลูกค้า -->
+  <div class="quick-actions">
+    <button id="call-staff-btn" class="action-pill">🔔 เรียกพนักงาน</button>
+    <button id="request-bill-btn" class="action-pill">🧾 ขอเช็กบิล</button>
+    <button id="view-history-btn" class="action-pill">📋 รายการที่สั่งแล้ว (<span id="ordered-count">0</span>)</button>
+  </div>
+
+  <!-- แถบหมวดหมู่ -->
+  <nav class="cat-tabs" id="cust-cat-tabs">
+    <button class="cat-btn active" data-cat="ทั้งหมด">ทั้งหมด</button>
+    <button class="cat-btn" data-cat="ชุดหมูจุ่ม">🍲 ชุดหมูจุ่ม</button>
+    <button class="cat-btn" data-cat="เนื้อสัตว์ & ทะเล">🥩 เนื้อสัตว์ & ทะเล</button>
+    <button class="cat-btn" data-cat="ผัก & เส้น">🥬 ผัก & เส้น</button>
+    <button class="cat-btn" data-cat="เมนูน้ำ">🧋 เมนูน้ำ</button>
+  </nav>
+
+  <!-- รายการเมนู -->
+  <main class="menu-container" id="cust-menu-list"></main>
+
+  <!-- แถบตะกร้าด้านล่าง (Sticky Bottom Bar) -->
+  <div class="bottom-cart-bar" id="bottom-cart-bar" style="display: none;">
+    <div class="cart-summary-info" id="open-cart-modal">
+      <span class="cart-qty-badge" id="cust-cart-qty">0</span>
+      <span>ดูตะกร้าสินค้า</span>
+    </div>
+    <div class="cart-total-text" id="cust-cart-total">0 ฿</div>
+  </div>
+
+  <!-- Modal ปรับแต่งเมนู (น้ำซุป / ความหวาน) -->
+  <div id="cust-custom-modal" class="modal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 id="modal-item-title">ชื่อเมนู</h3>
+        <button class="close-btn" id="close-custom-modal">&times;</button>
+      </div>
+      <div class="modal-body" id="modal-options-area"></div>
+      <div class="form-group">
+        <label>หมายเหตุเพิ่มเติม:</label>
+        <input type="text" id="cust-note-input" placeholder="เช่น ไม่ใส่ผักชี, แยกน้ำแข็ง">
+      </div>
+      <button id="cust-add-cart-btn" class="btn-primary-full">เพิ่มลงตะกร้า</button>
+    </div>
+  </div>
+
+  <!-- Modal ตะกร้า & ยืนยันสั่งอาหาร -->
+  <div id="cust-cart-modal" class="modal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3>🛒 ตะกร้าของ <span id="modal-table-label">โต๊ะ 1</span></h3>
+        <button class="close-btn" id="close-cart-modal">&times;</button>
+      </div>
+      <div class="cart-list" id="cust-cart-items"></div>
+      <div class="modal-footer">
+        <div class="total-line">
+          <span>ยอดรวมรอบนี้</span>
+          <strong id="modal-cart-total">0 ฿</strong>
+        </div>
+        <button id="confirm-send-order" class="btn-primary-full">🚀 ยืนยันสั่งอาหารเข้าครัว</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal ดูประวัติรายการที่สั่งไปแล้ว -->
+  <div id="cust-history-modal" class="modal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3>📋 รายการที่สั่งไปแล้ว (<span id="hist-table-label">โต๊ะ 1</span>)</h3>
+        <button class="close-btn" id="close-history-modal">&times;</button>
+      </div>
+      <div class="cart-list" id="cust-history-list"></div>
+      <div class="modal-footer">
+        <div class="total-line">
+          <span>ยอดรวมทั้งหมดของโต๊ะ</span>
+          <strong id="hist-total-price">0 ฿</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="customer.js"></script>
+</body>
+</html>
