@@ -1,4 +1,5 @@
-// ฐานข้อมูลเมนูหมูจุ่ม & เครื่องดื่ม
+const DB_URL = "https://earthfishing-default-rtdb.asia-southeast1.firebasedatabase.app";
+
 const MENU_ITEMS = [
   { id: 1, icon: "🍲", name: "ชุดหมูจุ่มรวมมิตร (เล็ก)", desc: "หมูนุ่ม ตับ หมึก กุ้ง ชุดผัก วุ้นเส้น", cat: "ชุดหมูจุ่ม", price: 159, type: "set", station: "kitchen" },
   { id: 2, icon: "🥘", name: "ชุดหมูจุ่มรวมมิตร (ใหญ่)", desc: "ชุดใหญ่จุใจ พร้อมไข่ไก่ 2 ฟอง", cat: "ชุดหมูจุ่ม", price: 249, type: "set", station: "kitchen" },
@@ -18,6 +19,7 @@ let currentTable = "โต๊ะ 1";
 let currentCat = "ทั้งหมด";
 let custCart = [];
 let selectedItem = null;
+let latestOrders = [];
 
 // สร้างตัวเลือกโต๊ะ 1 - 40
 const tableSelect = document.getElementById('cust-table-select');
@@ -30,10 +32,20 @@ for (let i = 1; i <= 40; i++) {
 
 tableSelect.addEventListener('change', (e) => {
   currentTable = e.target.value;
-  updateOrderedBadge();
+  fetchOrders();
 });
 
-// แสดงรายการเมนู
+async function fetchOrders() {
+  try {
+    const res = await fetch(`${DB_URL}/orders.json`);
+    const data = await res.json();
+    latestOrders = data ? Object.entries(data).map(([firebaseKey, val]) => ({ firebaseKey, ...val })) : [];
+    updateOrderedBadge();
+  } catch (err) {
+    console.error("ดึงข้อมูลออเดอร์ไม่สำเร็จ:", err);
+  }
+}
+
 function renderCustomerMenu() {
   const list = document.getElementById('cust-menu-list');
   list.innerHTML = '';
@@ -67,7 +79,6 @@ document.querySelectorAll('.cat-btn').forEach(btn => {
   });
 });
 
-// เปิด Modal ปรับแต่ง (น้ำซุป / ความหวาน)
 function openItemOption(item) {
   selectedItem = item;
   const optArea = document.getElementById('modal-options-area');
@@ -131,7 +142,6 @@ function updateCartBar() {
   document.getElementById('cust-cart-total').textContent = `${total} ฿`;
 }
 
-// เปิดตะกร้า & ส่งออเดอร์เข้า LocalStorage (เชื่อมกับหน้าร้าน)
 document.getElementById('open-cart-modal').addEventListener('click', () => {
   document.getElementById('modal-table-label').textContent = currentTable;
   const list = document.getElementById('cust-cart-items');
@@ -163,52 +173,54 @@ document.getElementById('close-cart-modal').addEventListener('click', () => {
   document.getElementById('cust-cart-modal').classList.remove('show');
 });
 
-document.getElementById('confirm-send-order').addEventListener('click', () => {
+document.getElementById('confirm-send-order').addEventListener('click', async () => {
   if (custCart.length === 0) return;
 
-  const orders = JSON.parse(localStorage.getItem('moojum_orders') || '[]');
-  orders.push({
+  const newOrder = {
     orderId: 'ORD-' + Date.now(),
     table: currentTable,
     items: [...custCart],
     status: 'pending',
     time: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })
+  };
+
+  await fetch(`${DB_URL}/orders.json`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(newOrder)
   });
-  localStorage.setItem('moojum_orders', JSON.stringify(orders));
 
   custCart = [];
   updateCartBar();
-  updateOrderedBadge();
   document.getElementById('cust-cart-modal').classList.remove('show');
+  await fetchOrders();
   alert(`ส่งรายการอาหารของ ${currentTable} เข้าครัวเรียบร้อยแล้ว!`);
 });
 
-// แจ้งเตือนเรียกพนักงาน / ขอเช็กบิล
-function sendServiceAlert(type) {
-  const alerts = JSON.parse(localStorage.getItem('moojum_alerts') || '[]');
-  alerts.push({
-    id: Date.now(),
-    table: currentTable,
-    type: type,
-    time: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })
+async function sendServiceAlert(type) {
+  await fetch(`${DB_URL}/alerts.json`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      table: currentTable,
+      type: type,
+      time: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })
+    })
   });
-  localStorage.setItem('moojum_alerts', JSON.stringify(alerts));
   alert(`แจ้ง "${type}" สำหรับ ${currentTable} ไปยังเคาน์เตอร์เรียบร้อยครับ`);
 }
 
 document.getElementById('call-staff-btn').addEventListener('click', () => sendServiceAlert('เรียกพนักงาน'));
 document.getElementById('request-bill-btn').addEventListener('click', () => sendServiceAlert('ขอเช็กบิล'));
 
-// ดูรายการที่สั่งไปแล้ว
 function updateOrderedBadge() {
-  const orders = JSON.parse(localStorage.getItem('moojum_orders') || '[]');
-  const myItems = orders.filter(o => o.table === currentTable).flatMap(o => o.items);
+  const myItems = latestOrders.filter(o => o.table === currentTable).flatMap(o => o.items || []);
   document.getElementById('ordered-count').textContent = myItems.length;
 }
 
-document.getElementById('view-history-btn').addEventListener('click', () => {
-  const orders = JSON.parse(localStorage.getItem('moojum_orders') || '[]');
-  const myItems = orders.filter(o => o.table === currentTable).flatMap(o => o.items);
+document.getElementById('view-history-btn').addEventListener('click', async () => {
+  await fetchOrders();
+  const myItems = latestOrders.filter(o => o.table === currentTable).flatMap(o => o.items || []);
   document.getElementById('hist-table-label').textContent = currentTable;
 
   const list = document.getElementById('cust-history-list');
@@ -233,4 +245,5 @@ document.getElementById('close-history-modal').addEventListener('click', () => {
 });
 
 renderCustomerMenu();
-updateOrderedBadge();
+fetchOrders();
+setInterval(fetchOrders, 3000);
