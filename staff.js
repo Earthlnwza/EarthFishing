@@ -1,236 +1,276 @@
-// ฐานข้อมูลเมนูหมูจุ่ม & เครื่องดื่ม
-const MENU_ITEMS = [
-  { id: 1, icon: "🍲", name: "ชุดหมูจุ่มรวมมิตร (เล็ก)", desc: "หมูนุ่ม ตับ หมึก กุ้ง ชุดผัก วุ้นเส้น", cat: "ชุดหมูจุ่ม", price: 159, type: "set", station: "kitchen" },
-  { id: 2, icon: "🥘", name: "ชุดหมูจุ่มรวมมิตร (ใหญ่)", desc: "ชุดใหญ่จุใจ พร้อมไข่ไก่ 2 ฟอง", cat: "ชุดหมูจุ่ม", price: 249, type: "set", station: "kitchen" },
-  { id: 3, icon: "🥩", name: "ชุดหมูจุ่มเนื้อโคขุน", desc: "เนื้อสไลซ์นุ่มละมุน + ชุดผักรวม", cat: "ชุดหมูจุ่ม", price: 199, type: "set", station: "kitchen" },
-  { id: 4, icon: "🥓", name: "สันคอหมูสไลซ์ (ถาด)", desc: "สไลซ์บางกำลังดี", cat: "เนื้อสัตว์ & ทะเล", price: 49, type: "normal", station: "kitchen" },
-  { id: 5, icon: "🍖", name: "หมูสามชั้นสไลซ์ (ถาด)", desc: "มันแทรกนุ่มเด้ง", cat: "เนื้อสัตว์ & ทะเล", price: 49, type: "normal", station: "kitchen" },
-  { id: 6, icon: "🦐", name: "กุ้งสด & ปลาหมึก (ถาด)", desc: "สดใหม่เด้งกรอบ", cat: "เนื้อสัตว์ & ทะเล", price: 69, type: "normal", station: "kitchen" },
-  { id: 7, icon: "🥬", name: "ชุดผักรวมเพื่อสุขภาพ", desc: "ผักบุ้ง กะหล่ำปลี โหระพา เห็ดเข็มทอง", cat: "ผัก & เส้น", price: 35, type: "normal", station: "kitchen" },
-  { id: 8, icon: "🍜", name: "วุ้นเส้น / มาม่า / ไข่ไก่", desc: "ชุดเส้นพร้อมไข่ไก่ 1 ฟอง", cat: "ผัก & เส้น", price: 25, type: "normal", station: "kitchen" },
-  { id: 9, icon: "🧋", name: "ชาไทยเย็น", desc: "หอมชาเข้มข้น หวานมัน", cat: "เมนูน้ำ", price: 35, type: "drink", station: "bar" },
-  { id: 10, icon: "🍵", name: "ชาเขียวนมเย็น", desc: "มัทฉะหอมละมุน", cat: "เมนูน้ำ", price: 35, type: "drink", station: "bar" },
-  { id: 11, icon: "🌼", name: "น้ำเก๊กฮวยเย็น", desc: "ต้มสดชื่น แก้เผ็ดร้อน", cat: "เมนูน้ำ", price: 25, type: "drink", station: "bar" },
-  { id: 12, icon: "🧊", name: "น้ำแข็ง (ถัง) + น้ำเปล่า", desc: "ชุดน้ำดื่มประจำโต๊ะ", cat: "เมนูน้ำ", price: 30, type: "normal", station: "bar" }
+const DB_URL = "https://earthfishing-default-rtdb.asia-southeast1.firebasedatabase.app";
+
+const STAFF_MENU = [
+  { id: 1, name: "ชุดหมูจุ่มรวมมิตร (เล็ก)", price: 159, station: "kitchen" },
+  { id: 2, name: "ชุดหมูจุ่มรวมมิตร (ใหญ่)", price: 249, station: "kitchen" },
+  { id: 3, name: "ชุดหมูจุ่มเนื้อโคขุน", price: 199, station: "kitchen" },
+  { id: 4, name: "สันคอหมูสไลซ์", price: 49, station: "kitchen" },
+  { id: 5, name: "หมูสามชั้นสไลซ์", price: 49, station: "kitchen" },
+  { id: 6, name: "กุ้งสด & ปลาหมึก", price: 69, station: "kitchen" },
+  { id: 7, name: "ชุดผักรวม", price: 35, station: "kitchen" },
+  { id: 8, name: "วุ้นเส้น / ไข่ไก่", price: 25, station: "kitchen" },
+  { id: 9, name: "ชาไทยเย็น", price: 35, station: "bar" },
+  { id: 10, name: "ชาเขียวนมเย็น", price: 35, station: "bar" },
+  { id: 11, name: "น้ำเก๊กฮวยเย็น", price: 25, station: "bar" },
+  { id: 12, name: "น้ำแข็ง (ถัง) + น้ำเปล่า", price: 30, station: "bar" }
 ];
 
-let currentTable = "โต๊ะ 1";
-let currentCat = "ทั้งหมด";
-let custCart = [];
-let selectedItem = null;
+let currentZone = "all";
+let currentStation = "all";
+let staffCart = [];
+let ordersCache = [];
+let alertsCache = [];
+let selectedBillTable = null;
 
-// สร้างตัวเลือกโต๊ะ 1 - 40
-const tableSelect = document.getElementById('cust-table-select');
-for (let i = 1; i <= 40; i++) {
-  const opt = document.createElement('option');
-  opt.value = `โต๊ะ ${i}`;
-  opt.textContent = `โต๊ะ ${i}`;
-  tableSelect.appendChild(opt);
-}
-
-tableSelect.addEventListener('change', (e) => {
-  currentTable = e.target.value;
-  updateOrderedBadge();
-});
-
-// แสดงรายการเมนู
-function renderCustomerMenu() {
-  const list = document.getElementById('cust-menu-list');
-  list.innerHTML = '';
-  const filtered = MENU_ITEMS.filter(m => currentCat === "ทั้งหมด" || m.cat === currentCat);
-
-  filtered.forEach(item => {
-    const card = document.createElement('div');
-    card.className = 'food-card';
-    card.innerHTML = `
-      <div>
-        <div class="food-icon">${item.icon}</div>
-        <div class="food-title">${item.name}</div>
-        <div class="food-desc">${item.desc}</div>
-      </div>
-      <div class="food-bottom">
-        <span class="food-price">${item.price} ฿</span>
-        <button class="btn-add">+</button>
-      </div>
-    `;
-    card.querySelector('.btn-add').addEventListener('click', () => openItemOption(item));
-    list.appendChild(card);
-  });
-}
-
-document.querySelectorAll('.cat-btn').forEach(btn => {
+document.querySelectorAll('.tab-btn').forEach(btn => {
   btn.addEventListener('click', () => {
-    document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
     btn.classList.add('active');
-    currentCat = btn.dataset.cat;
-    renderCustomerMenu();
+    document.getElementById(btn.dataset.view).classList.add('active');
+    renderAll();
   });
 });
 
-// เปิด Modal ปรับแต่ง (น้ำซุป / ความหวาน)
-function openItemOption(item) {
-  selectedItem = item;
-  const optArea = document.getElementById('modal-options-area');
-  document.getElementById('modal-item-title').textContent = `${item.name} (${item.price}฿)`;
-  document.getElementById('cust-note-input').value = '';
-  optArea.innerHTML = '';
+async function syncFromFirebase() {
+  try {
+    const [ordRes, altRes] = await Promise.all([
+      fetch(`${DB_URL}/orders.json`),
+      fetch(`${DB_URL}/alerts.json`)
+    ]);
+    const ordData = await ordRes.json();
+    const altData = await altRes.json();
 
-  if (item.type === 'set') {
-    optArea.innerHTML = `
-      <div class="option-title">เลือกน้ำซุปหมูจุ่ม:</div>
-      <div class="chip-list">
-        <label class="chip-item"><input type="radio" name="opt1" value="ซุปใสสมุนไพร" checked><span>ซุปใสสมุนไพร</span></label>
-        <label class="chip-item"><input type="radio" name="opt1" value="ซุปแจ่วฮ้อน"><span>ซุปแจ่วฮ้อน</span></label>
-        <label class="chip-item"><input type="radio" name="opt1" value="ซุปหมาล่า"><span>ซุปหมาล่า 🔥</span></label>
-      </div>
-    `;
-  } else if (item.type === 'drink') {
-    optArea.innerHTML = `
-      <div class="option-title">ระดับความหวาน:</div>
-      <div class="chip-list">
-        <label class="chip-item"><input type="radio" name="opt1" value="หวานปกติ (100%)" checked><span>หวานปกติ 100%</span></label>
-        <label class="chip-item"><input type="radio" name="opt1" value="หวานน้อย (50%)"><span>หวานน้อย 50%</span></label>
-        <label class="chip-item"><input type="radio" name="opt1" value="ไม่หวาน (0%)"><span>ไม่หวาน 0%</span></label>
-      </div>
-    `;
+    ordersCache = ordData ? Object.entries(ordData).map(([firebaseKey, val]) => ({ firebaseKey, ...val })) : [];
+    alertsCache = altData ? Object.entries(altData).map(([firebaseKey, val]) => ({ firebaseKey, ...val })) : [];
+    renderAll();
+  } catch (err) {
+    console.error("ซิงค์ข้อมูลกับ Firebase ไม่สำเร็จ:", err);
   }
-
-  document.getElementById('cust-custom-modal').classList.add('show');
 }
 
-document.getElementById('close-custom-modal').addEventListener('click', () => {
-  document.getElementById('cust-custom-modal').classList.remove('show');
-});
+function render40Tables() {
+  const grid = document.getElementById('grid-40-tables');
+  grid.innerHTML = '';
 
-document.getElementById('cust-add-cart-btn').addEventListener('click', () => {
-  const optEl = document.querySelector('input[name="opt1"]:checked');
-  const note = document.getElementById('cust-note-input').value.trim();
-  const detail = optEl ? optEl.value : 'มาตรฐาน';
+  for (let i = 1; i <= 40; i++) {
+    if (currentZone === 'A' && i > 20) continue;
+    if (currentZone === 'B' && i <= 20) continue;
 
-  custCart.push({
-    name: selectedItem.name,
-    detail: detail,
-    note: note,
-    price: selectedItem.price,
-    station: selectedItem.station
+    const tableName = `โต๊ะ ${i}`;
+    const tableOrders = ordersCache.filter(o => o.table === tableName);
+    const isOccupied = tableOrders.length > 0;
+    if (currentZone === 'occupied' && !isOccupied) continue;
+
+    const total = tableOrders.reduce((sum, o) => sum + (o.items || []).reduce((s, item) => s + item.price, 0), 0);
+
+    const tile = document.createElement('div');
+    tile.className = `table-tile ${isOccupied ? 'occupied' : ''}`;
+    tile.innerHTML = `
+      <div class="t-name">${tableName}</div>
+      <div class="t-status">${isOccupied ? `${total} ฿` : 'ว่าง'}</div>
+    `;
+    tile.addEventListener('click', () => {
+      selectedBillTable = tableName;
+      openTableBill(tableName);
+    });
+    grid.appendChild(tile);
+  }
+
+  if (selectedBillTable) {
+    openTableBill(selectedBillTable);
+  }
+}
+
+document.querySelectorAll('.zone-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.zone-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentZone = btn.dataset.zone;
+    render40Tables();
   });
-
-  document.getElementById('cust-custom-modal').classList.remove('show');
-  updateCartBar();
 });
 
-function updateCartBar() {
-  const bar = document.getElementById('bottom-cart-bar');
-  if (custCart.length === 0) {
-    bar.style.display = 'none';
-    return;
-  }
-  bar.style.display = 'flex';
-  const total = custCart.reduce((s, i) => s + i.price, 0);
-  document.getElementById('cust-cart-qty').textContent = custCart.length;
-  document.getElementById('cust-cart-total').textContent = `${total} ฿`;
-}
+function openTableBill(tableName) {
+  const panel = document.getElementById('staff-bill-panel');
+  const tableOrders = ordersCache.filter(o => o.table === tableName);
+  const allItems = tableOrders.flatMap(o => o.items || []);
+  const total = allItems.reduce((s, i) => s + i.price, 0);
 
-// เปิดตะกร้า & ส่งออเดอร์เข้า LocalStorage (เชื่อมกับหน้าร้าน)
-document.getElementById('open-cart-modal').addEventListener('click', () => {
-  document.getElementById('modal-table-label').textContent = currentTable;
-  const list = document.getElementById('cust-cart-items');
-  list.innerHTML = custCart.map((item, idx) => `
-    <div class="cart-row">
-      <div>
-        <strong>${item.name}</strong>
-        <div style="font-size:0.8rem;color:#64748b;">${item.detail} ${item.note ? `(${item.note})` : ''}</div>
-      </div>
-      <div>
-        <strong>${item.price} ฿</strong>
-        <button onclick="removeCustItem(${idx})" style="color:red;border:none;background:none;margin-left:6px;cursor:pointer;">ลบ</button>
-      </div>
+  panel.innerHTML = `
+    <h3>จัดการ ${tableName}</h3>
+    <div class="qr-preview">
+      <div style="font-size:2rem;">📱</div>
+      <strong>QR Code สั่งอาหาร (${tableName})</strong>
+      <div style="font-size:0.78rem;color:#64748b;">เปิดลิงก์ customer.html แล้วเลือก ${tableName}</div>
     </div>
-  `).join('');
-  const total = custCart.reduce((s, i) => s + i.price, 0);
-  document.getElementById('modal-cart-total').textContent = `${total} ฿`;
-  document.getElementById('cust-cart-modal').classList.add('show');
-});
+    <hr style="margin:0.75rem 0;border:0;border-top:1px solid #e2e8f0;">
+    ${allItems.length === 0 ? '<p style="color:#64748b;text-align:center;margin:2rem 0;">โต๊ะว่าง ยังไม่มีรายการอาหาร</p>' : `
+      <div style="max-height:260px;overflow-y:auto;">
+        ${allItems.map(i => `
+          <div class="bill-row">
+            <span>${i.name} <small style="color:#64748b;">(${i.detail})</small></span>
+            <strong>${i.price} ฿</strong>
+          </div>
+        `).join('')}
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:1.25rem;font-weight:700;margin-top:1rem;">
+        <span>ยอดสุทธิ</span>
+        <span style="color:#d97706;">${total} ฿</span>
+      </div>
+      <button class="btn-action-primary" onclick="closeAndPayTable('${tableName}')">💰 รับชำระเงิน & เคลียร์โต๊ะ</button>
+    `}
+  `;
+}
 
-window.removeCustItem = function(idx) {
-  custCart.splice(idx, 1);
-  updateCartBar();
-  document.getElementById('open-cart-modal').click();
-  if (custCart.length === 0) document.getElementById('cust-cart-modal').classList.remove('show');
+window.closeAndPayTable = async function(tableName) {
+  const targetOrders = ordersCache.filter(o => o.table === tableName);
+  await Promise.all(
+    targetOrders.map(o => fetch(`${DB_URL}/orders/${o.firebaseKey}.json`, { method: 'DELETE' }))
+  );
+  await syncFromFirebase();
+  document.getElementById('staff-bill-panel').innerHTML = `<p class="placeholder-text">ปิดบิล ${tableName} เรียบร้อยแล้ว!</p>`;
 };
 
-document.getElementById('close-cart-modal').addEventListener('click', () => {
-  document.getElementById('cust-cart-modal').classList.remove('show');
-});
+function renderStaffKDS() {
+  const cols = {
+    pending: document.getElementById('kds-pending'),
+    cooking: document.getElementById('kds-cooking'),
+    done: document.getElementById('kds-done')
+  };
+  Object.values(cols).forEach(c => c.innerHTML = '');
 
-document.getElementById('confirm-send-order').addEventListener('click', () => {
-  if (custCart.length === 0) return;
+  let activeBadge = 0;
 
-  const orders = JSON.parse(localStorage.getItem('moojum_orders') || '[]');
-  orders.push({
-    orderId: 'ORD-' + Date.now(),
-    table: currentTable,
-    items: [...custCart],
-    status: 'pending',
-    time: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })
-  });
-  localStorage.setItem('moojum_orders', JSON.stringify(orders));
+  ordersCache.forEach(order => {
+    const filteredItems = (order.items || []).filter(i => currentStation === 'all' || i.station === currentStation);
+    if (filteredItems.length === 0) return;
 
-  custCart = [];
-  updateCartBar();
-  updateOrderedBadge();
-  document.getElementById('cust-cart-modal').classList.remove('show');
-  alert(`ส่งรายการอาหารของ ${currentTable} เข้าครัวเรียบร้อยแล้ว!`);
-});
+    if (order.status !== 'done') activeBadge++;
 
-// แจ้งเตือนเรียกพนักงาน / ขอเช็กบิล
-function sendServiceAlert(type) {
-  const alerts = JSON.parse(localStorage.getItem('moojum_alerts') || '[]');
-  alerts.push({
-    id: Date.now(),
-    table: currentTable,
-    type: type,
-    time: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })
-  });
-  localStorage.setItem('moojum_alerts', JSON.stringify(alerts));
-  alert(`แจ้ง "${type}" สำหรับ ${currentTable} ไปยังเคาน์เตอร์เรียบร้อยครับ`);
-}
-
-document.getElementById('call-staff-btn').addEventListener('click', () => sendServiceAlert('เรียกพนักงาน'));
-document.getElementById('request-bill-btn').addEventListener('click', () => sendServiceAlert('ขอเช็กบิล'));
-
-// ดูรายการที่สั่งไปแล้ว
-function updateOrderedBadge() {
-  const orders = JSON.parse(localStorage.getItem('moojum_orders') || '[]');
-  const myItems = orders.filter(o => o.table === currentTable).flatMap(o => o.items);
-  document.getElementById('ordered-count').textContent = myItems.length;
-}
-
-document.getElementById('view-history-btn').addEventListener('click', () => {
-  const orders = JSON.parse(localStorage.getItem('moojum_orders') || '[]');
-  const myItems = orders.filter(o => o.table === currentTable).flatMap(o => o.items);
-  document.getElementById('hist-table-label').textContent = currentTable;
-
-  const list = document.getElementById('cust-history-list');
-  if (myItems.length === 0) {
-    list.innerHTML = '<p style="text-align:center;padding:1.5rem;color:#64748b;">ยังไม่มีรายการที่สั่งในโต๊ะนี้</p>';
-    document.getElementById('hist-total-price').textContent = '0 ฿';
-  } else {
-    list.innerHTML = myItems.map(i => `
-      <div class="cart-row">
-        <span>${i.name} (${i.detail})</span>
-        <strong>${i.price} ฿</strong>
+    const card = document.createElement('div');
+    card.className = 'ticket-card';
+    card.innerHTML = `
+      <div class="ticket-top">
+        <span>${order.table}</span>
+        <span>${order.time || ''} น.</span>
       </div>
-    `).join('');
-    const total = myItems.reduce((s, i) => s + i.price, 0);
-    document.getElementById('hist-total-price').textContent = `${total} ฿`;
+      ${filteredItems.map(i => `
+        <div style="margin-bottom:5px;font-size:0.9rem;">
+          • <strong>${i.name}</strong> (${i.detail})
+          <span class="station-tag">${i.station === 'bar' ? '🧋 บาร์น้ำ' : '🍲 ครัว'}</span>
+          ${i.note ? `<div style="color:#dc2626;font-size:0.8rem;">⚠️ ${i.note}</div>` : ''}
+        </div>
+      `).join('')}
+      ${order.status === 'pending' ? `<button class="btn-kds" onclick="updateOrderStatus('${order.firebaseKey}', 'cooking')">🔥 เริ่มทำ</button>` : ''}
+      ${order.status === 'cooking' ? `<button class="btn-kds" style="background:#16a34a;" onclick="updateOrderStatus('${order.firebaseKey}', 'done')">✅ เสร็จแล้ว</button>` : ''}
+    `;
+    cols[order.status].appendChild(card);
+  });
+
+  document.getElementById('kds-count-badge').textContent = activeBadge;
+}
+
+window.updateOrderStatus = async function(firebaseKey, status) {
+  await fetch(`${DB_URL}/orders/${firebaseKey}.json`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status })
+  });
+  await syncFromFirebase();
+};
+
+document.querySelectorAll('.station-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.station-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentStation = btn.dataset.station;
+    renderStaffKDS();
+  });
+});
+
+function initStaffPOS() {
+  const sel = document.getElementById('staff-pos-table');
+  for (let i = 1; i <= 40; i++) {
+    const opt = document.createElement('option');
+    opt.value = `โต๊ะ ${i}`;
+    opt.textContent = `โต๊ะ ${i}`;
+    sel.appendChild(opt);
   }
-  document.getElementById('cust-history-modal').classList.add('show');
+
+  const grid = document.getElementById('staff-menu-grid');
+  STAFF_MENU.forEach(item => {
+    const card = document.createElement('div');
+    card.className = 'staff-menu-card';
+    card.innerHTML = `<strong>${item.name}</strong><div style="color:#d97706;margin-top:4px;">${item.price} ฿</div>`;
+    card.addEventListener('click', () => {
+      staffCart.push({ ...item, detail: 'มาตรฐาน', note: '' });
+      renderStaffCart();
+    });
+    grid.appendChild(card);
+  });
+}
+
+function renderStaffCart() {
+  const list = document.getElementById('staff-cart-list');
+  list.innerHTML = staffCart.map((i, idx) => `
+    <div class="bill-row">
+      <span>${i.name}</span>
+      <div><strong>${i.price} ฿</strong> <button onclick="removeStaffCart(${idx})" style="color:red;border:none;background:none;cursor:pointer;">x</button></div>
+    </div>
+  `).join('');
+  const total = staffCart.reduce((s, i) => s + i.price, 0);
+  document.getElementById('staff-cart-total').textContent = `${total} ฿`;
+}
+
+window.removeStaffCart = function(idx) {
+  staffCart.splice(idx, 1);
+  renderStaffCart();
+};
+
+document.getElementById('staff-send-order').addEventListener('click', async () => {
+  if (staffCart.length === 0) return;
+  const table = document.getElementById('staff-pos-table').value;
+  await fetch(`${DB_URL}/orders.json`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      orderId: 'ORD-' + Date.now(),
+      table: table,
+      items: [...staffCart],
+      status: 'pending',
+      time: new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })
+    })
+  });
+  staffCart = [];
+  renderStaffCart();
+  await syncFromFirebase();
+  alert(`ส่งออเดอร์ ${table} เข้าครัวเรียบร้อย!`);
 });
 
-document.getElementById('close-history-modal').addEventListener('click', () => {
-  document.getElementById('cust-history-modal').classList.remove('show');
+function checkCustomerAlerts() {
+  const banner = document.getElementById('staff-alert-banner');
+  if (alertsCache.length > 0) {
+    const latest = alertsCache[alertsCache.length - 1];
+    banner.textContent = `🔔 ${latest.table}: ${latest.type} (${latest.time}) [คลิกเพื่อรับทราบ]`;
+    banner.classList.add('has-alert');
+  } else {
+    banner.textContent = 'ไม่มีการแจ้งเตือนใหม่';
+    banner.classList.remove('has-alert');
+  }
+}
+
+document.getElementById('staff-alert-banner').addEventListener('click', async () => {
+  await fetch(`${DB_URL}/alerts.json`, { method: 'DELETE' });
+  await syncFromFirebase();
 });
 
-renderCustomerMenu();
-updateOrderedBadge();
+function renderAll() {
+  render40Tables();
+  renderStaffKDS();
+  checkCustomerAlerts();
+}
+
+initStaffPOS();
+syncFromFirebase();
+setInterval(syncFromFirebase, 2500);
