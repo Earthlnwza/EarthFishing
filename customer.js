@@ -1,4 +1,4 @@
-const DB_URL = "https://earthfishing-default-rtdb.asia-southeast1.firebasedatabase.app";
+const DB_URL = "https://earthfishing-default-rtdb.asia-southeast1.firebasedatabase.app/";
 
 const MENU_ITEMS = [
   { id: 1, icon: "🍲", name: "ชุดหมูจุ่มรวมมิตร (เล็ก)", desc: "หมูนุ่ม ตับ หมึก กุ้ง ชุดผัก วุ้นเส้น", cat: "ชุดหมูจุ่ม", price: 159, type: "set", station: "kitchen" },
